@@ -1,0 +1,1639 @@
+@startuml Complete Apache Roller System Relationships
+
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+
+title Apache Roller - Complete System with All Relationship Types
+
+
+' ==================== SECURITY & PERMISSIONS ====================
+
+package "java.security" {
+  class Permission <<Java Standard>> {
+    # name: String
+    --
+    + {abstract} implies(p: Permission): boolean
+    + {abstract} equals(obj: Object): boolean
+    + {abstract} hashCode(): int
+  }
+}
+
+package "org.apache.roller.weblogger.pojos" #DDDDFF {
+
+  abstract class RollerPermission {
+    # actions: String
+    --
+    + getActions(): String
+    + setActions(actions: String): void
+    + getActionsAsList(): List<String>
+    + setActionsAsList(actions: List<String>): void
+    + hasAction(action: String): boolean
+    + {abstract} implies(perm: Permission): boolean
+  }
+
+  abstract class ObjectPermission {
+    # objectType: String
+    # objectId: String
+    # userName: String
+    --
+    + getObjectType(): String
+    + getObjectId(): String
+    + getUserName(): String
+  }
+
+  class GlobalPermission {
+    + {static} LOGIN: String
+    + {static} ADMIN: String
+    + {static} ALL_ACTIONS: List<String>
+    --
+    + GlobalPermission(actions: List<String>)
+    + implies(perm: Permission): boolean
+  }
+
+  class WeblogPermission {
+    + {static} EDIT_DRAFT: String
+    + {static} POST: String
+    + {static} ADMIN: String
+    --
+    + WeblogPermission(weblog: Weblog, user: User, actions: String)
+    + WeblogPermission(weblog: Weblog, user: User, actions: List<String>)
+    + getWeblog(): Weblog
+    + getUser(): User
+    + implies(perm: Permission): boolean
+  }
+
+  class UserRole {
+    - id: String
+    - userName: String
+    - role: String
+    --
+    + getUserName(): String
+    + getRole(): String
+  }
+
+  ' ==================== CORE DOMAIN MODEL ====================
+
+  class User {
+    - id: String
+    - userName: String
+    - password: String
+    - openIdUrl: String
+    - screenName: String
+    - fullName: String
+    - emailAddress: String
+    - dateCreated: Date
+    - locale: String
+    - timeZone: String
+    - enabled: Boolean
+    - activationCode: String
+    --
+    + getId(): String
+    + setId(id: String): void
+    + getUserName(): String
+    + setUserName(userName: String): void
+    + getPassword(): String
+    + setPassword(password: String): void
+    + resetPassword(newPassword: String): void
+    + getOpenIdUrl(): String
+    + setOpenIdUrl(openIdUrl: String): void
+    + getScreenName(): String
+    + setScreenName(screenName: String): void
+    + getFullName(): String
+    + setFullName(fullName: String): void
+    + getEmailAddress(): String
+    + setEmailAddress(emailAddress: String): void
+    + getDateCreated(): Date
+    + setDateCreated(dateCreated: Date): void
+    + getLocale(): String
+    + setLocale(locale: String): void
+    + getTimeZone(): String
+    + setTimeZone(timeZone: String): void
+    + getEnabled(): Boolean
+    + setEnabled(enabled: Boolean): void
+    + getActivationCode(): String
+    + setActivationCode(activationCode: String): void
+    + hasGlobalPermission(action: String): boolean
+    + hasGlobalPermissions(actions: List<String>): boolean
+    + equals(obj: Object): boolean
+    + hashCode(): int
+    + toString(): String
+  }
+
+  class Weblog {
+    - id: String
+    - handle: String
+    - name: String
+    - tagline: String
+    - emailAddress: String
+    - editorTheme: String
+    - locale: String
+    - timeZone: String
+    - visible: Boolean
+    - active: Boolean
+    - dateCreated: Date
+    - lastModified: Date
+    - creator: String
+    - allowComments: Boolean
+    - defaultAllowComments: Boolean
+    - moderateComments: Boolean
+    - entryDisplayCount: int
+    - weblogCategories: List<WeblogCategory>
+    - bookmarkFolders: List<WeblogBookmarkFolder>
+    - mediaFileDirectories: List<MediaFileDirectory>
+    --
+    + getId(): String
+    + setId(id: String): void
+    + getHandle(): String
+    + setHandle(handle: String): void
+    + getName(): String
+    + setName(name: String): void
+    + getTagline(): String
+    + setTagline(tagline: String): void
+    + getEmailAddress(): String
+    + setEmailAddress(emailAddress: String): void
+    + getEditorTheme(): String
+    + setEditorTheme(editorTheme: String): void
+    + getLocale(): String
+    + setLocale(locale: String): void
+    + getTimeZone(): String
+    + setTimeZone(timeZone: String): void
+    + getVisible(): Boolean
+    + setVisible(visible: Boolean): void
+    + getActive(): Boolean
+    + setActive(active: Boolean): void
+    + getDateCreated(): Date
+    + setDateCreated(dateCreated: Date): void
+    + getLastModified(): Date
+    + setLastModified(lastModified: Date): void
+    + getCreator(): String
+    + setCreator(creator: String): void
+    + getAllowComments(): Boolean
+    + setAllowComments(allowComments: Boolean): void
+    + getDefaultAllowComments(): Boolean
+    + setDefaultAllowComments(defaultAllowComments: Boolean): void
+    + getModerateComments(): Boolean
+    + setModerateComments(moderateComments: Boolean): void
+    + getEntryDisplayCount(): int
+    + setEntryDisplayCount(entryDisplayCount: int): void
+    + getWeblogCategories(): List<WeblogCategory>
+    + setWeblogCategories(weblogCategories: List<WeblogCategory>): void
+    + getBookmarkFolders(): List<WeblogBookmarkFolder>
+    + getMediaFileDirectories(): List<MediaFileDirectory>
+    + hasCategory(catName: String): boolean
+  }
+
+  class WeblogEntry {
+    - id: String
+    - title: String
+    - summary: String
+    - text: String
+    - anchor: String
+    - pubTime: Timestamp
+    - updateTime: Timestamp
+    - status: PubStatus
+    - allowComments: Boolean
+    - pinnedToMain: Boolean
+    - locale: String
+    - creatorUserName: String
+    - website: Weblog
+    - category: WeblogCategory
+    - tagSet: Set<WeblogEntryTag>
+    - attSet: Set<WeblogEntryAttribute>
+    --
+    + getTitle(): String
+    + getText(): String
+    + getAnchor(): String
+    + getWebsite(): Weblog
+    + getCategory(): WeblogCategory
+    + getTags(): Set<WeblogEntryTag>
+    + addTag(tag: String): void
+    + hasTag(tag: String): boolean
+    + getCreatorUserName(): String
+  }
+
+  class WeblogCategory {
+    - id: String
+    - name: String
+    - description: String
+    - image: String
+    - position: Integer
+    - weblog: Weblog
+    --
+    + getName(): String
+    + getWeblog(): Weblog
+    + setWeblog(weblog: Weblog): void
+    + getPosition(): Integer
+    + calculatePosition(): void
+  }
+
+  class WeblogEntryComment {
+    - id: String
+    - name: String
+    - email: String
+    - content: String
+    - postTime: Timestamp
+    - status: ApprovalStatus
+    - notify: Boolean
+    - remoteHost: String
+    - weblogEntry: WeblogEntry
+    --
+    + getContent(): String
+    + getStatus(): ApprovalStatus
+    + getWeblogEntry(): WeblogEntry
+  }
+
+  class WeblogEntryTag {
+    - id: String
+    - name: String
+    - weblog: Weblog
+    - weblogEntry: WeblogEntry
+    - time: Timestamp
+    --
+    + getName(): String
+    + getWeblogEntry(): WeblogEntry
+  }
+
+  class WeblogEntryAttribute {
+    - id: String
+    - entry: WeblogEntry
+    - name: String
+    - value: String
+    --
+    + getName(): String
+    + getValue(): String
+  }
+
+  class WeblogBookmarkFolder {
+    - id: String
+    - name: String
+    - description: String
+    - weblog: Weblog
+    --
+    + getName(): String
+  }
+
+  class MediaFileDirectory {
+    - id: String
+    - name: String
+    - description: String
+    - weblog: Weblog
+    --
+    + getName(): String
+    + getDescription(): String
+    + getWeblog(): Weblog
+  }
+
+  class MediaFile {
+    - id: String
+    - name: String
+    - description: String
+    - contentType: String
+    - originalPath: String
+    - fileSize: long
+    - width: int
+    - height: int
+    - isPublic: Boolean
+    - directory: MediaFileDirectory
+    - weblog: Weblog
+    --
+    + getName(): String
+    + getContentType(): String
+    + getFileSize(): long
+    + getDirectory(): MediaFileDirectory
+  }
+
+  class MediaFileFilter {
+    - name: String
+    - type: FileContentType
+    - size: int
+    - order: MediaFileOrder
+    --
+    + getName(): String
+    + getType(): FileContentType
+  }
+
+  class WeblogEntrySearchCriteria {
+    - weblog: Weblog
+    - user: User
+    - startDate: Date
+    - endDate: Date
+    - categories: List<WeblogCategory>
+    - tags: List<String>
+    - status: PubStatus
+    - text: String
+    - sortBy: String
+    - sortOrder: String
+    - offset: int
+    - maxResults: int
+    --
+    + getWeblog(): Weblog
+    + setWeblog(weblog: Weblog): void
+    + getTags(): List<String>
+  }
+
+  class CommentSearchCriteria {
+    - weblog: Weblog
+    - entry: WeblogEntry
+    - startDate: Date
+    - endDate: Date
+    - status: ApprovalStatus
+    - offset: int
+    - maxResults: int
+    --
+    + getWeblog(): Weblog
+    + getEntry(): WeblogEntry
+    + getStatus(): ApprovalStatus
+  }
+
+  class TagStat {
+    - name: String
+    - count: int
+    - intensity: int
+    --
+    + getName(): String
+    + getCount(): int
+    + getIntensity(): int
+  }
+
+  class WeblogTemplate {
+    - id: String
+    - name: String
+    - description: String
+    - contents: String
+    - lastModified: Date
+    - weblog: Weblog
+    --
+    + getName(): String
+    + getContents(): String
+  }
+
+  enum PubStatus {
+    DRAFT
+    PUBLISHED
+    PENDING
+    SCHEDULED
+  }
+
+  enum ApprovalStatus {
+    APPROVED
+    PENDING
+    DISAPPROVED
+    SPAM
+  }
+}
+
+' ==================== BUSINESS LAYER ====================
+
+package "org.apache.roller.weblogger.business" #FFDDDD {
+
+interface Weblogger {
+  --
+  + getUserManager(): UserManager
+  + getBookmarkManager(): BookmarkManager
+  + getOAuthManager(): OAuthManager
+
+  + getWeblogManager(): WeblogManager
+  + getWeblogEntryManager(): WeblogEntryManager
+
+  + getAutopingManager(): AutoPingManager
+  + getPingTargetManager(): PingTargetManager
+  + getPingQueueManager(): PingQueueManager
+
+  + getPropertiesManager(): PropertiesManager
+  + getThreadManager(): ThreadManager
+  + getIndexManager(): IndexManager
+  + getThemeManager(): ThemeManager
+  + getPluginManager(): PluginManager
+
+  + getMediaFileManager(): MediaFileManager
+  + getFileContentManager(): FileContentManager
+
+  + getUrlStrategy(): URLStrategy
+
+  + flush(): void
+  + initialize(): void
+  + release(): void
+  + shutdown(): void
+
+  + getVersion(): String
+  + getRevision(): String
+  + getBuildTime(): String
+  + getBuildUser(): String
+
+  + getFeedFetcher(): FeedFetcher
+  + getPlanetManager(): PlanetManager
+  + getPlanetURLStrategy(): PlanetURLStrategy
+}
+
+
+
+  interface UserManager {
+    --
+    + addUser(user: User): void
+    + saveUser(user: User): void
+    + removeUser(user: User): void
+    + getUserCount(): long
+    + getUserByActivationCode(code: String): User
+
+    + getUser(id: String): User
+    + getUserByUserName(userName: String): User
+    + getUserByUserName(userName: String, enabled: Boolean): User
+    + getUserByOpenIdUrl(openIdUrl: String): User
+    + getUsers(enabled: Boolean, start: Date, end: Date, offset: int, length: int): List<User>
+    + getUsersStartingWith(prefix: String, enabled: Boolean, offset: int, length: int): List<User>
+    + getUserNameLetterMap(): Map<String, Long>
+    + getUsersByLetter(letter: char, offset: int, length: int): List<User>
+
+    + checkPermission(perm: RollerPermission, user: User): boolean
+    + grantWeblogPermission(weblog: Weblog, user: User, actions: List<String>): void
+    + grantWeblogPermissionPending(weblog: Weblog, user: User, actions: List<String>): void
+    + confirmWeblogPermission(weblog: Weblog, user: User): void
+    + declineWeblogPermission(weblog: Weblog, user: User): void
+    + revokeWeblogPermission(weblog: Weblog, user: User, actions: List<String>): void
+    + getWeblogPermissions(user: User): List<WeblogPermission>
+    + getPendingWeblogPermissions(user: User): List<WeblogPermission>
+    + getWeblogPermissions(weblog: Weblog): List<WeblogPermission>
+    + getPendingWeblogPermissions(weblog: Weblog): List<WeblogPermission>
+    + getWeblogPermissionsIncludingPending(weblog: Weblog): List<WeblogPermission>
+    + getWeblogPermission(weblog: Weblog, user: User): WeblogPermission
+    + getWeblogPermissionIncludingPending(weblog: Weblog, user: User): WeblogPermission
+
+    + grantRole(roleName: String, user: User): void
+    + revokeRole(roleName: String, user: User): void
+    + hasRole(roleName: String, user: User): boolean
+    + getRoles(user: User): List<String>
+
+    + release(): void
+  }
+
+
+interface WeblogManager {
+  --
+  + addWeblog(newWebsite: Weblog): void
+  + saveWeblog(data: Weblog): void
+  + removeWeblog(website: Weblog): void
+
+  + getWeblog(id: String): Weblog
+  + getWeblogByHandle(handle: String): Weblog
+  + getWeblogByHandle(handle: String, enabled: Boolean): Weblog
+
+  + getWeblogs(
+        enabled: Boolean,
+        active: Boolean,
+        startDate: Date,
+        endDate: Date,
+        offset: int,
+        length: int
+    ): List<Weblog>
+
+  + getUserWeblogs(
+        user: User,
+        enabledOnly: boolean
+    ): List<Weblog>
+
+  + getWeblogUsers(
+        weblog: Weblog,
+        enabledOnly: boolean
+    ): List<User>
+
+  + getMostCommentedWeblogs(
+        startDate: Date,
+        endDate: Date,
+        offset: int,
+        length: int
+    ): List<StatCount>
+
+  + getWeblogHandleLetterMap(): Map<String, Long>
+  + getWeblogsByLetter(letter: char, offset: int, length: int): List<Weblog>
+
+  + saveTemplate(data: WeblogTemplate): void
+  + removeTemplate(template: WeblogTemplate): void
+  + getTemplate(id: String): WeblogTemplate
+  + getTemplateByAction(
+        weblog: Weblog,
+        action: ComponentType
+    ): WeblogTemplate
+  + getTemplateByName(
+        weblog: Weblog,
+        name: String
+    ): WeblogTemplate
+  + getTemplateByLink(
+        weblog: Weblog,
+        link: String
+    ): WeblogTemplate
+
+  + saveTemplateRendition(
+        templateCode: CustomTemplateRendition
+    ): void
+
+  + getTemplates(weblog: Weblog): List<WeblogTemplate>
+
+  + getWeblogCount(): long
+  + release(): void
+}
+
+
+
+interface WeblogEntryManager {
+  --
+  + saveWeblogEntry(entry: WeblogEntry): void
+  + removeWeblogEntry(entry: WeblogEntry): void
+  + getWeblogEntry(id: String): WeblogEntry
+  + getWeblogEntryByAnchor(
+        weblog: Weblog,
+        anchor: String
+    ): WeblogEntry
+
+  + getWeblogEntries(
+        criteria: WeblogEntrySearchCriteria
+    ): List<WeblogEntry>
+
+  + getWeblogEntryObjectMap(
+        criteria: WeblogEntrySearchCriteria
+    ): Map<Date, List<WeblogEntry>>
+
+  + getWeblogEntryStringMap(
+        criteria: WeblogEntrySearchCriteria
+    ): Map<Date, String>
+
+  + getMostCommentedWeblogEntries(
+        weblog: Weblog,
+        startDate: Date,
+        endDate: Date,
+        offset: int,
+        length: int
+    ): List<StatCount>
+
+  + getNextEntry(
+        current: WeblogEntry,
+        category: String,
+        locale: String
+    ): WeblogEntry
+
+  + getPreviousEntry(
+        current: WeblogEntry,
+        category: String,
+        locale: String
+    ): WeblogEntry
+
+  + saveWeblogCategory(category: WeblogCategory): void
+  + removeWeblogCategory(category: WeblogCategory): void
+  + getWeblogCategory(id: String): WeblogCategory
+  + getWeblogCategoryByName(
+        weblog: Weblog,
+        name: String
+    ): WeblogCategory
+  + getWeblogCategories(weblog: Weblog): List<WeblogCategory>
+
+  + saveComment(comment: WeblogEntryComment): void
+  + removeComment(comment: WeblogEntryComment): void
+  + getComment(id: String): WeblogEntryComment
+  + getComments(criteria: CommentSearchCriteria): List<WeblogEntryComment>
+
+  + getPopularTags(
+        weblog: Weblog,
+        startDate: Date,
+        offset: int,
+        limit: int
+    ): List<TagStat>
+
+  + getTags(
+        weblog: Weblog,
+        sortBy: String,
+        startsWith: String,
+        offset: int,
+        limit: int
+    ): List<TagStat>
+
+  + getHitCount(id: String): WeblogHitCount
+  + getHitCountByWeblog(weblog: Weblog): WeblogHitCount
+  + incrementHitCount(weblog: Weblog, amount: int): void
+
+  + getCommentCount(): long
+  + getCommentCount(weblog: Weblog): long
+  + getEntryCount(): long
+  + getEntryCount(weblog: Weblog): long
+
+  + release(): void
+}
+
+
+
+  interface WebloggerProvider {
+    --
+    + bootstrap(): void
+    + getWeblogger(): Weblogger
+  }
+
+
+
+  class WebloggerFactory {
+    --
+    - {static} webloggerProvider: WebloggerProvider
+
+    --
+    + {static} isBootstrapped(): boolean
+    + {static} getWeblogger(): Weblogger
+    + {static} bootstrap(): void
+    + {static} bootstrap(provider: WebloggerProvider): void
+  }
+
+
+  abstract class WebloggerImpl {
+    - autoPingManager: AutoPingManager
+    - bookmarkManager: BookmarkManager
+    - indexManager: IndexManager
+    - mediaFileManager: MediaFileManager
+    - fileContentManager: FileContentManager
+    - pingQueueManager: PingQueueManager
+    - pingTargetManager: PingTargetManager
+    - pluginManager: PluginManager
+    - propertiesManager: PropertiesManager
+    - themeManager: ThemeManager
+    - threadManager: ThreadManager
+    - userManager: UserManager
+    - weblogManager: WeblogManager
+    - weblogEntryManager: WeblogEntryManager
+    - oauthManager: OAuthManager
+    - feedFetcher: FeedFetcher
+    - planetManager: PlanetManager
+    - planetUrlStrategy: PlanetURLStrategy
+    - urlStrategy: URLStrategy
+
+    - version: String
+    - revision: String
+    - buildTime: String
+    - buildUser: String
+
+    --
+    + getThreadManager(): ThreadManager
+    + getIndexManager(): IndexManager
+    + getThemeManager(): ThemeManager
+    + getUserManager(): UserManager
+    + getBookmarkManager(): BookmarkManager
+    + getMediaFileManager(): MediaFileManager
+    + getFileContentManager(): FileContentManager
+    + getWeblogEntryManager(): WeblogEntryManager
+    + getWeblogManager(): WeblogManager
+    + getPropertiesManager(): PropertiesManager
+    + getPingQueueManager(): PingQueueManager
+    + getAutopingManager(): AutoPingManager
+    + getPingTargetManager(): PingTargetManager
+    + getPluginManager(): PluginManager
+    + getOAuthManager(): OAuthManager
+    + getUrlStrategy(): URLStrategy
+    + getFeedFetcher(): FeedFetcher
+    + getPlanetManager(): PlanetManager
+    + getPlanetURLStrategy(): PlanetURLStrategy
+
+    + initialize(): void
+    + release(): void
+    + shutdown(): void
+
+    + getVersion(): String
+    + getRevision(): String
+    + getBuildTime(): String
+    + getBuildUser(): String
+  }
+
+
+
+  interface MediaFileManager {
+    --
+    + initialize(): void
+    + release(): void
+
+    + createMediaFile(
+    weblog: Weblog,
+    mediaFile: MediaFile,
+    errors: RollerMessages
+    ): void
+
+    + createThemeMediaFile(
+    weblog: Weblog,
+    mediaFile: MediaFile,
+    errors: RollerMessages
+    ): void
+
+    + updateMediaFile(weblog: Weblog, mediaFile: MediaFile): void
+    + updateMediaFile(weblog: Weblog, mediaFile: MediaFile, stream: InputStream): void
+
+    + getMediaFile(id: String): MediaFile
+    + getMediaFile(id: String, includeContent: boolean): MediaFile
+    + getMediaFileByPath(weblog: Weblog, path: String): MediaFile
+    + getMediaFileByOriginalPath(weblog: Weblog, path: String): MediaFile
+
+    + removeMediaFile(weblog: Weblog, mediaFile: MediaFile): void
+    + removeAllFiles(weblog: Weblog): void
+    + removeMediaFileDirectory(directory: MediaFileDirectory): void
+    + removeMediaFileTag(name: String, mediaFile: MediaFile): void
+
+    + searchMediaFiles(weblog: Weblog, filter: MediaFileFilter): List<MediaFile>
+
+    + createDefaultMediaFileDirectory(weblog: Weblog): MediaFileDirectory
+    + createMediaFileDirectory(directory: MediaFileDirectory): void
+    + createMediaFileDirectory(weblog: Weblog, name: String): MediaFileDirectory
+
+    + getMediaFileDirectory(id: String): MediaFileDirectory
+    + getMediaFileDirectoryByName(weblog: Weblog, name: String): MediaFileDirectory
+    + getMediaFileDirectories(weblog: Weblog): List<MediaFileDirectory>
+    + getDefaultMediaFileDirectory(weblog: Weblog): MediaFileDirectory
+
+    + moveMediaFiles(
+    mediaFiles: Collection<MediaFile>,
+    directory: MediaFileDirectory
+    ): void
+
+    + moveMediaFile(
+    mediaFile: MediaFile,
+    directory: MediaFileDirectory
+    ): void
+
+    + fetchRecentPublicMediaFiles(length: int): List<MediaFile>
+  }
+
+  interface FileContentManager {
+    --
+    + getFileContent(weblog: Weblog, fileId: String): FileContent
+    + saveFileContent(
+    weblog: Weblog,
+    fileId: String,
+    stream: InputStream
+    ): void
+    + deleteFile(weblog: Weblog, fileId: String): void
+    + deleteAllFiles(weblog: Weblog): void
+
+    + overQuota(weblog: Weblog): boolean
+
+    + canSave(
+    weblog: Weblog,
+    fileName: String,
+    contentType: String,
+    size: long,
+    messages: RollerMessages
+    ): boolean
+
+    + release(): void
+  }
+
+
+  interface ThemeManager {
+    --
+    + initialize(): void
+
+    + getTheme(id: String): SharedTheme
+    + getTheme(weblog: Weblog): WeblogTheme
+
+    + getEnabledThemesList(): List<SharedTheme>
+
+    + importTheme(
+    weblog: Weblog,
+    theme: SharedTheme,
+    skipStylesheet: boolean
+    ): void
+
+    + reLoadThemeFromDisk(themeName: String): boolean
+  }
+
+  class HitCountQueue {
+    --
+    - {static} instance: HitCountQueue
+    - worker: WorkerThread
+    - queue: List<String>
+
+    --
+    + {static} getInstance(): HitCountQueue
+    + processHit(weblog: Weblog): void
+    + getHits(): List<String>
+    + resetHits(): void
+    + shutdown(): void
+  }
+
+  class WebloggerRuntimeConfig {
+    --
+    {static} relativeContextURL: String
+    {static} absoluteContextURL: String
+
+    --
+    {static} getProperty(name: String): String
+    {static} getBooleanProperty(name: String): boolean
+    {static} getIntProperty(name: String): int
+
+    {static} getRuntimeConfigDefs(): RuntimeConfigDefs
+    {static} getRuntimeConfigDefsAsString(): String
+
+    {static} setAbsoluteContextURL(url: String): void
+    {static} getAbsoluteContextURL(): String
+
+    {static} setRelativeContextURL(url: String): void
+    {static} getRelativeContextURL(): String
+
+    {static} isFrontPageWeblog(weblogHandle: String): boolean
+    {static} isSiteWideWeblog(weblogHandle: String): boolean
+  }
+
+
+
+
+  ' ==================== URL STRATEGY CORE ====================
+
+  interface URLStrategy {
+    --
+    + getPreviewURLStrategy(previewTheme: String): URLStrategy
+
+    + getLoginURL(absolute: boolean): String
+    + getLogoutURL(absolute: boolean): String
+    + getRegisterURL(absolute: boolean): String
+
+    + getActionURL(
+    action: String,
+    namespace: String,
+    weblogHandle: String,
+    parameters: Map<String, String>,
+    absolute: boolean
+    ): String
+
+    + getEntryAddURL(weblogHandle: String, absolute: boolean): String
+    + getEntryEditURL(weblogHandle: String, entryId: String, absolute: boolean): String
+    + getWeblogConfigURL(weblogHandle: String, absolute: boolean): String
+
+    + getOpenSearchSiteURL(): String
+    + getOpenSearchWeblogURL(weblogHandle: String): String
+    + getWeblogSearchFeedURLTemplate(weblog: Weblog): String
+    + getWeblogSearchPageURLTemplate(weblog: Weblog): String
+
+    + getXmlrpcURL(absolute: boolean): String
+    + getAtomProtocolURL(absolute: boolean): String
+
+    + getWeblogURL(weblog: Weblog, locale: String, absolute: boolean): String
+    + getWeblogEntryURL(
+    weblog: Weblog,
+    locale: String,
+    entryAnchor: String,
+    absolute: boolean
+    ): String
+
+    + getWeblogCommentsURL(
+    weblog: Weblog,
+    locale: String,
+    entryAnchor: String,
+    absolute: boolean
+    ): String
+
+    + getWeblogCommentURL(
+    weblog: Weblog,
+    locale: String,
+    entryAnchor: String,
+    timeStamp: String,
+    absolute: boolean
+    ): String
+
+    + getMediaFileURL(weblog: Weblog, fileAnchor: String, absolute: boolean): String
+    + getMediaFileThumbnailURL(
+    weblog: Weblog,
+    fileAnchor: String,
+    absolute: boolean
+    ): String
+
+    + getWeblogCollectionURL(
+    weblog: Weblog,
+    locale: String,
+    category: String,
+    dateString: String,
+    tags: List<String>,
+    pageNum: int,
+    absolute: boolean
+    ): String
+
+    + getWeblogPageURL(
+    weblog: Weblog,
+    locale: String,
+    pageLink: String,
+    entryAnchor: String,
+    category: String,
+    dateString: String,
+    tags: List<String>,
+    pageNum: int,
+    absolute: boolean
+    ): String
+
+    + getWeblogFeedURL(
+    weblog: Weblog,
+    locale: String,
+    type: String,
+    format: String,
+    category: String,
+    term: String,
+    tags: List<String>,
+    excerpts: boolean,
+    absolute: boolean
+    ): String
+
+    + getWeblogSearchURL(
+    weblog: Weblog,
+    locale: String,
+    query: String,
+    category: String,
+    pageNum: int,
+    absolute: boolean
+    ): String
+
+    + getWeblogResourceURL(
+    weblog: Weblog,
+    filePath: String,
+    absolute: boolean
+    ): String
+
+    + getWeblogRsdURL(weblog: Weblog, absolute: boolean): String
+    + getWeblogTagsJsonURL(weblog: Weblog, absolute: boolean, pageNum: int): String
+
+    + getOAuthRequestTokenURL(): String
+    + getOAuthAuthorizationURL(): String
+    + getOAuthAccessTokenURL(): String
+  }
+
+
+  abstract class AbstractURLStrategy {
+    --
+    {static} URL_BUFFER_SIZE: int
+
+    --
+    + getLoginURL(absolute: boolean): String
+    + getLogoutURL(absolute: boolean): String
+    + getRegisterURL(absolute: boolean): String
+    + getActionURL(
+    action: String,
+    namespace: String,
+    weblogHandle: String,
+    parameters: Map<String, String>,
+    absolute: boolean
+    ): String
+    + getEntryAddURL(weblogHandle: String, absolute: boolean): String
+    + getEntryEditURL(weblogHandle: String, entryId: String, absolute: boolean): String
+    + getWeblogConfigURL(weblogHandle: String, absolute: boolean): String
+    + getXmlrpcURL(absolute: boolean): String
+    + getAtomProtocolURL(absolute: boolean): String
+  }
+
+  class MultiWeblogURLStrategy {
+    --
+    + getPreviewURLStrategy(previewTheme: String): URLStrategy
+
+    + getWeblogURL(
+    weblog: Weblog,
+    locale: String,
+    absolute: boolean
+    ): String
+
+    + getWeblogEntryURL(
+    weblog: Weblog,
+    locale: String,
+    entryAnchor: String,
+    absolute: boolean
+    ): String
+
+    + getMediaFileURL(
+    weblog: Weblog,
+    fileAnchor: String,
+    absolute: boolean
+    ): String
+
+    + getMediaFileThumbnailURL(
+    weblog: Weblog,
+    fileAnchor: String,
+    absolute: boolean
+    ): String
+
+    + getWeblogCommentsURL(
+    weblog: Weblog,
+    locale: String,
+    entryAnchor: String,
+    absolute: boolean
+    ): String
+
+    + getWeblogCommentURL(
+    weblog: Weblog,
+    locale: String,
+    entryAnchor: String,
+    timeStamp: String,
+    absolute: boolean
+    ): String
+
+    + getWeblogCollectionURL(
+    weblog: Weblog,
+    locale: String,
+    category: String,
+    dateString: String,
+    tags: List<String>,
+    pageNum: int,
+    absolute: boolean
+    ): String
+
+    + getWeblogPageURL(
+    weblog: Weblog,
+    locale: String,
+    pageLink: String,
+    entryAnchor: String,
+    category: String,
+    dateString: String,
+    tags: List<String>,
+    pageNum: int,
+    absolute: boolean
+    ): String
+
+    + getWeblogFeedURL(
+    weblog: Weblog,
+    locale: String,
+    type: String,
+    format: String,
+    category: String,
+    term: String,
+    tags: List<String>,
+    excerpts: boolean,
+    absolute: boolean
+    ): String
+
+    + getWeblogSearchURL(
+    weblog: Weblog,
+    locale: String,
+    query: String,
+    category: String,
+    pageNum: int,
+    absolute: boolean
+    ): String
+
+    + getWeblogResourceURL(
+    weblog: Weblog,
+    filePath: String,
+    absolute: boolean
+    ): String
+
+    + getWeblogRsdURL(
+    weblog: Weblog,
+    absolute: boolean
+    ): String
+
+    + getWeblogTagsJsonURL(
+    weblog: Weblog,
+    absolute: boolean,
+    pageNum: int
+    ): String
+
+    + getWeblogSearchFeedURLTemplate(
+    weblog: Weblog
+    ): String
+
+    + getWeblogSearchPageURLTemplate(
+    weblog: Weblog
+    ): String
+
+    + getOpenSearchSiteURL(): String
+    + getOpenSearchWeblogURL(weblogHandle: String): String
+
+    + getOAuthRequestTokenURL(): String
+    + getOAuthAuthorizationURL(): String
+    + getOAuthAccessTokenURL(): String
+  }
+
+  class PreviewURLStrategy {
+    --
+    - previewTheme: String
+    {static} PREVIEW_URL_SEGMENT: String
+
+    --
+    + getWeblogURL(
+    weblog: Weblog,
+    locale: String,
+    absolute: boolean
+    ): String
+
+    + getWeblogEntryURL(
+    weblog: Weblog,
+    locale: String,
+    previewAnchor: String,
+    absolute: boolean
+    ): String
+
+    + getWeblogCollectionURL(
+    weblog: Weblog,
+    locale: String,
+    category: String,
+    dateString: String,
+    tags: List<String>,
+    pageNum: int,
+    absolute: boolean
+    ): String
+
+    + getWeblogPageURL(
+    weblog: Weblog,
+    locale: String,
+    pageLink: String,
+    entryAnchor: String,
+    category: String,
+    dateString: String,
+    tags: List<String>,
+    pageNum: int,
+    absolute: boolean
+    ): String
+
+    + getWeblogResourceURL(
+    weblog: Weblog,
+    filePath: String,
+    absolute: boolean
+    ): String
+  }
+
+
+
+
+
+
+
+
+}
+
+package "org.apache.roller.weblogger.business.jpa" #FFEEEE {
+
+  class JPAWebloggerImpl {
+    - userManager: UserManager
+    - weblogManager: WeblogManager
+    - weblogEntryManager: WeblogEntryManager
+    - mediaFileManager: MediaFileManager
+    - fileContentManager: FileContentManager
+    - themeManager: ThemeManager
+    - urlStrategy: URLStrategy
+    --
+    + getUserManager(): UserManager
+    + getWeblogManager(): WeblogManager
+    + getWeblogEntryManager(): WeblogEntryManager
+    + getMediaFileManager(): MediaFileManager
+    + getFileContentManager(): FileContentManager
+    + getThemeManager(): ThemeManager
+    + getURLStrategy(): URLStrategy
+    + flush(): void
+  }
+
+  class JPAUserManagerImpl {
+    - strategy: JPAPersistenceStrategy
+    - userNameToIdMap: Map<String, String>
+    --
+    + addUser(user: User): void
+    + saveUser(user: User): void
+    + getUser(id: String): User
+    + getUserByUserName(userName: String): User
+    + getWeblogs(user: User, offset: int, length: int): List<Weblog>
+    + checkPermission(perm: RollerPermission, user: User): boolean
+  }
+
+  class JPAWeblogManagerImpl {
+    - strategy: JPAPersistenceStrategy
+    --
+    + addWeblog(weblog: Weblog): void
+    + saveWeblog(weblog: Weblog): void
+    + getWeblog(id: String): Weblog
+    + getWeblogByHandle(handle: String): Weblog
+  }
+
+  class JPAWeblogEntryManagerImpl {
+    - strategy: JPAPersistenceStrategy
+    --
+    + saveWeblogEntry(entry: WeblogEntry): void
+    + removeWeblogEntry(entry: WeblogEntry): void
+    + getWeblogEntry(id: String): WeblogEntry
+    + getWeblogEntries(criteria: WeblogEntrySearchCriteria): List<WeblogEntry>
+  }
+
+  class JPAPersistenceStrategy {
+    --
+    + store(obj: Object): void
+    + remove(obj: Object): void
+    + load(clazz: Class, id: String): Object
+    + getNamedQuery(name: String, clazz: Class): TypedQuery
+    + flush(): void
+  }
+
+  class JPAMediaFileManagerImpl {
+    - strategy: JPAPersistenceStrategy
+    --
+    + createMediaFile(weblog: Weblog, mediaFile: MediaFile, contentStream: InputStream): void
+    + updateMediaFile(weblog: Weblog, mediaFile: MediaFile): void
+    + getMediaFile(id: String): MediaFile
+    + searchMediaFiles(weblog: Weblog, filter: MediaFileFilter): List<MediaFile>
+    + deleteMediaFile(weblog: Weblog, mediaFile: MediaFile): void
+  }
+
+  class FileContentManagerImpl {
+    - storageDir: String
+    --
+    + saveFileContent(weblog: Weblog, path: String, contentStream: InputStream): void
+    + getFileContent(weblog: Weblog, path: String): InputStream
+    + deleteFile(weblog: Weblog, path: String): void
+    + canSave(weblog: Weblog, path: String, contentType: String, size: long): boolean
+  }
+
+  class ThemeManagerImpl {
+    - themeMap: Map<String, SharedTheme>
+    --
+    + getTheme(themeId: String): SharedTheme
+    + getEnabledThemesList(): List<SharedTheme>
+    + importTheme(weblog: Weblog, themeId: String): void
+    + getWeblogTheme(weblog: Weblog): Theme
+  }
+
+  class MultiWeblogURLStrategy {
+    --
+    + getWeblogURL(weblog: Weblog, locale: String, absoluteURL: boolean): String
+    + getWeblogEntryURL(weblog: Weblog, locale: String, entry: WeblogEntry, absoluteURL: boolean): String
+    + getWeblogPageURL(weblog: Weblog, locale: String, pageLink: String, entryAnchor: String, category: String, tags: List<String>, dateString: String, pageNum: int, absoluteURL: boolean): String
+  }
+}
+
+' ==================== UI RENDERING LAYER ====================
+
+package "org.apache.roller.weblogger.ui.rendering" #DDFFDD {
+
+  class RendererManager {
+    - rendererFactories: Map<String, RendererFactory>
+    --
+    + render(template: Template, model: Map<String, Object>): String
+    + render(template: Template, model: Map<String, Object>, output: OutputStream): void
+    + getRenderer(template: Template): Renderer
+  }
+
+  interface Renderer {
+    --
+    + render(template: Template, output: OutputStream): void
+  }
+
+  interface RendererFactory {
+    --
+    + getRenderer(template: Template, deviceType: DeviceType): Renderer
+  }
+
+  class ModelLoader {
+    --
+    + loadModels(request: WeblogPageRequest, model: Map, preview: boolean): void
+    + loadSearchModels(query: String, weblog: Weblog, urlStrategy: URLStrategy, model: Map, hits: int): void
+  }
+
+  class VelocityRenderer {
+    - velocityEngine: VelocityEngine
+    - context: Map<String, Object>
+    --
+    + render(template: Template, output: OutputStream): void
+  }
+
+  class VelocityRendererFactory {
+    - velocityEngine: VelocityEngine
+    --
+    + getRenderer(template: Template, deviceType: DeviceType): Renderer
+  }
+}
+
+package "org.apache.roller.weblogger.ui.rendering.servlets" #DDFFFF {
+
+  class PageServlet extends HttpServlet {
+    - weblogPageCache: WeblogPageCache
+    - siteWideCache: SiteWideCache
+    --
+    + doGet(request: HttpServletRequest, response: HttpServletResponse): void
+    - handleRequest(request: HttpServletRequest, response: HttpServletResponse): void
+    - generateKey(pageRequest: WeblogPageRequest, user: User): String
+    - respondIfNotModified(request: HttpServletRequest, response: HttpServletResponse, lastModified: long): boolean
+  }
+
+  class ResourceServlet extends HttpServlet {
+    --
+    + doGet(request: HttpServletRequest, response: HttpServletResponse): void
+    - serveResource(path: String, response: HttpServletResponse): void
+  }
+
+  class MediaResourceServlet extends HttpServlet {
+    --
+    + doGet(request: HttpServletRequest, response: HttpServletResponse): void
+    - serveMediaFile(id: String, response: HttpServletResponse): void
+  }
+}
+
+package "org.apache.roller.weblogger.ui.rendering.util" #FFFFDD {
+
+  abstract class WeblogRequest {
+    # weblog: Weblog
+    # weblogHandle: String
+    # authenticUser: User
+    # locale: String
+    --
+    + {abstract} isValidDestination(): boolean
+    + getWeblog(): Weblog
+    + getAuthenticUser(): User
+  }
+
+  class WeblogPageRequest extends WeblogRequest {
+    - weblogPageName: String
+    - weblogAnchor: String
+    - weblogCategoryName: String
+    - tags: List<String>
+    - weblogDate: String
+    - pageNum: int
+    - context: String
+    --
+    + WeblogPageRequest(request: HttpServletRequest)
+    + isValidDestination(): boolean
+    + getWeblogPageName(): String
+    + getWeblogAnchor(): String
+    + getTags(): List<String>
+  }
+
+  class WeblogSearchRequest extends WeblogRequest {
+    - query: String
+    - category: String
+    - pageNum: int
+    --
+    + WeblogSearchRequest(request: HttpServletRequest)
+    + isValidDestination(): boolean
+    + getQuery(): String
+  }
+
+  class WeblogPageCache {
+    - cache: Map<String, CachedContent>
+    --
+    + get(key: String, lastModified: long): CachedContent
+    + put(key: String, content: CachedContent): void
+    + remove(key: String): void
+    + clear(): void
+  }
+
+  class SiteWideCache {
+    - cache: Map<String, CachedContent>
+    --
+    + get(key: String): CachedContent
+    + put(key: String, content: CachedContent): void
+    + clear(): void
+  }
+}
+
+' ==================== INHERITANCE RELATIONSHIPS ====================
+
+Permission <|-- RollerPermission : extends
+RollerPermission <|-- ObjectPermission : extends
+RollerPermission <|-- GlobalPermission : extends
+ObjectPermission <|-- WeblogPermission : extends
+
+
+MultiWeblogURLStrategy <|-- PreviewURLStrategy : extends
+
+
+' ==================== REALIZATION (IMPLEMENTS) ====================
+
+Weblogger <|.. JPAWebloggerImpl : implements
+UserManager <|.. JPAUserManagerImpl : implements
+WeblogManager <|.. JPAWeblogManagerImpl : implements
+WeblogEntryManager <|.. JPAWeblogEntryManagerImpl : implements
+MediaFileManager <|.. JPAMediaFileManagerImpl : implements
+FileContentManager <|.. FileContentManagerImpl : implements
+ThemeManager <|.. ThemeManagerImpl : implements
+URLStrategy <|.. MultiWeblogURLStrategy : implements
+Renderer <|.. VelocityRenderer : implements
+RendererFactory <|.. VelocityRendererFactory : implements
+
+Weblogger <|.. WebloggerImpl : implements
+
+
+URLStrategy <|.. AbstractURLStrategy : implements
+AbstractURLStrategy ..> WebloggerRuntimeConfig : uses
+AbstractURLStrategy ..> URLUtilities : builds URLs
+
+AbstractURLStrategy <|-- MultiWeblogURLStrategy : extends
+MultiWeblogURLStrategy ..> Weblog : builds URLs for
+MultiWeblogURLStrategy ..> URLUtilities : encodes URLs
+MultiWeblogURLStrategy ..> WebloggerRuntimeConfig : reads config
+MultiWeblogURLStrategy ..> WebloggerConfig : reads properties
+
+
+' ==================== COMPOSITION (STRONG OWNERSHIP) ====================
+
+Weblog "1" *-- "0..*" WeblogCategory : owns
+Weblog "1" *-- "0..*" WeblogEntry : owns
+Weblog "1" *-- "0..*" WeblogBookmarkFolder : owns
+Weblog "1" *-- "0..*" MediaFileDirectory : owns
+Weblog "1" *-- "0..*" WeblogTemplate : owns
+MediaFileDirectory "1" *-- "0..*" MediaFile : contains
+
+WeblogEntry "1" *-- "0..*" WeblogEntryTag : owns tags
+WeblogEntry "1" *-- "0..*" WeblogEntryComment : owns comments
+WeblogEntry "1" *-- "0..*" WeblogEntryAttribute : owns attributes
+
+
+
+' ==================== ASSOCIATION (KNOWS/USES) ====================
+
+User "1" --> "0..*" WeblogEntry : creates
+
+
+WeblogEntry "0..*" --> "1" Weblog : belongs to
+WeblogEntry "0..*" --> "1" WeblogCategory : categorized in
+WeblogCategory "0..*" --> "1" Weblog : belongs to
+
+WeblogPermission --> User : grants to
+WeblogPermission --> Weblog : for weblog
+
+UserRole --> User : role for
+
+
+
+' ==================== AGGREGATION (WEAK OWNERSHIP) ====================
+
+User "1" o-- "0..*" Weblog : has permissions for
+
+
+' ==================== DEPENDENCY (TEMPORARY USAGE) ====================
+
+JPAUserManagerImpl ..> JPAPersistenceStrategy : uses
+JPAWeblogManagerImpl ..> JPAPersistenceStrategy : uses
+JPAWeblogEntryManagerImpl ..> JPAPersistenceStrategy : uses
+JPAMediaFileManagerImpl ..> JPAPersistenceStrategy : uses
+
+JPAWebloggerImpl ..> JPAUserManagerImpl : manages
+JPAWebloggerImpl ..> JPAWeblogManagerImpl : manages
+JPAWebloggerImpl ..> JPAWeblogEntryManagerImpl : manages
+JPAWebloggerImpl ..> JPAMediaFileManagerImpl : manages
+JPAWebloggerImpl ..> FileContentManagerImpl : manages
+JPAWebloggerImpl ..> ThemeManagerImpl : manages
+JPAWebloggerImpl ..> MultiWeblogURLStrategy : manages
+
+UserManager ..> User : manages CRUD
+UserManager ..> RollerPermission : checks
+WeblogManager ..> Weblog : manages CRUD
+WeblogEntryManager ..> WeblogEntry : manages CRUD
+WeblogEntryManager ..> WeblogCategory : manages
+WeblogEntryManager ..> WeblogEntryComment : manages
+MediaFileManager ..> MediaFile : manages
+FileContentManager ..> Weblog : stores files for
+
+PageServlet ..> WeblogPageRequest : parses
+PageServlet ..> WeblogPageCache : uses
+PageServlet ..> SiteWideCache : uses
+PageServlet ..> RendererManager : uses
+PageServlet ..> ModelLoader : uses
+PageServlet ..> HitCountQueue : uses
+ResourceServlet ..> FileContentManager : uses
+MediaResourceServlet ..> MediaFileManager : uses
+
+RendererManager ..> RendererFactory : uses
+RendererManager ..> Renderer : creates
+VelocityRendererFactory ..> VelocityRenderer : creates
+ModelLoader ..> Weblogger : uses
+WeblogPageRequest ..> Weblog : resolves
+WeblogPageRequest ..> WeblogEntryManager : validates
+
+User ..> GlobalPermission : creates/uses
+note on link
+  **DEPENDENCY**
+  User.hasGlobalPermission()
+  creates GlobalPermission
+  temporarily
+end note
+
+
+Weblogger --> UserManager
+Weblogger --> WeblogManager
+Weblogger --> WeblogEntryManager
+Weblogger --> MediaFileManager
+Weblogger --> FileContentManager
+Weblogger --> URLStrategy
+Weblogger --> PropertiesManager
+Weblogger --> ThreadManager
+Weblogger --> IndexManager
+Weblogger --> ThemeManager
+
+
+WeblogManager ..> Weblog : manages
+WeblogManager ..> User : queries ownership
+WeblogManager ..> WeblogTemplate : manages templates
+WeblogManager ..> CustomTemplateRendition : stores
+WeblogManager ..> StatCount : reports stats
+WeblogManager ..> ComponentType : selects template action
+
+Weblogger --> WeblogEntryManager : provides
+WeblogEntryManager ..> Weblog : manages entries for
+WeblogEntryManager ..> WeblogEntry : manages
+WeblogEntryManager ..> WeblogCategory : manages
+WeblogEntryManager ..> WeblogEntryComment : manages
+WeblogEntryManager ..> WeblogHitCount : tracks
+WeblogEntryManager ..> StatCount : reports stats
+WeblogEntryManager ..> TagStat : reports tags
+WeblogEntryManager ..> WeblogEntrySearchCriteria : queries with
+WeblogEntryManager ..> CommentSearchCriteria : filters comments
+
+
+
+
+WebloggerFactory ..> Weblogger : provides
+WebloggerRuntimeConfig ..> Weblogger : accesses PropertiesManager
+Weblogger --> WeblogManager : provides
+
+
+
+PreviewURLStrategy ..> Weblog : builds preview URLs
+PreviewURLStrategy ..> URLUtilities : encodes preview URLs
+PreviewURLStrategy ..> WebloggerRuntimeConfig : resolves context
+PreviewURLStrategy ..> WeblogTheme : checks theme type
+
+URLStrategy <|.. AbstractURLStrategy
+AbstractURLStrategy <|-- MultiWeblogURLStrategy
+MultiWeblogURLStrategy <|-- PreviewURLStrategy
+
+AbstractURLStrategy ..> WebloggerRuntimeConfig : reads context URLs
+MultiWeblogURLStrategy ..> WebloggerRuntimeConfig : resolves URLs
+PreviewURLStrategy ..> WebloggerRuntimeConfig : preview rendering
+
+
+WebloggerRuntimeConfig ..> WebloggerFactory : accesses
+WebloggerRuntimeConfig ..> PropertiesManager : fetches properties
+
+
+
+' ==================== NESTED TYPES ====================
+
+WeblogEntry +-- PubStatus : nested enum
+WeblogEntryComment +-- ApprovalStatus : nested enum
+
+
+
+' ==================== KEY NOTES ====================
+
+note bottom of User
+  **USER CLASS TRACING**
+
+  Direct Relationships:
+  1. Creates WeblogEntry (stores userName)
+  2. Has GlobalPermission (creates objects)
+  3. Has WeblogPermission (access control)
+  4. Has UserRole (security roles)
+  5. Can access Weblogs (via permissions)
+
+  Discovery Method:
+  - Read User.java (fields, methods)
+  - Search for "User" in other classes
+  - Check manager interfaces
+  - Verify with test code
+end note
+
+note bottom of Weblog
+  **WEBLOG CLASS TRACING**
+
+  Owned Objects (Composition):
+  - WeblogCategory (List)
+  - WeblogEntry (List)
+  - WeblogBookmarkFolder (List)
+  - MediaFileDirectory (List)
+  - WeblogTemplate (indirect)
+
+  Associations:
+  - User (via WeblogPermission)
+  - Creator (String userName)
+
+  Discovery Method:
+  - Check field declarations
+  - Analyze List<> types
+  - Review constructors
+end note
+
+note bottom of WeblogEntry
+  **WEBLOG ENTRY RELATIONSHIPS**
+
+  Belongs To:
+  - Weblog (website field)
+  - WeblogCategory (category field)
+
+  Owns:
+  - Set<WeblogEntryTag>
+  - Set<WeblogEntryComment>
+  - Set<WeblogEntryAttribute>
+
+  Created By:
+  - User (creatorUserName field)
+
+  Discovery Method:
+  - Field type analysis
+  - Constructor parameters
+  - Method signatures
+end note
+
+note right of JPAPersistenceStrategy
+  **PERSISTENCE PATTERN**
+
+  All JPA Manager implementations
+  depend on JPAPersistenceStrategy
+  for database operations.
+
+  Injected via Guice:
+  @Inject constructor
+
+  Provides:
+  - store(), remove(), load()
+  - Named queries
+  - Transaction management
+end note
+
+@enduml
